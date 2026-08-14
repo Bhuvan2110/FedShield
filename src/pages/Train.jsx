@@ -58,15 +58,17 @@ export default function Train() {
 
       log('Min-max normalizing features…')
       const { rows: normRows, stats: normStats } = minMaxNormalize(rows, featureCols)
-      const { train, val, test } = stratifiedSplit(normRows, labelCol)
+      const runSeed = Math.floor(Math.random() * 99999)
+      const { train, val, test } = stratifiedSplit(normRows, labelCol, runSeed)
       log(`Split: ${train.length} train / ${val.length} val / ${test.length} test`)
 
       const { X: valX, y: valY } = toXY(val, featureCols, labelCol)
       const { X: testX, y: testY } = toXY(test, featureCols, labelCol)
 
       // Create the experiment row up front so live rounds can stream to it
+      const expConfig = { ...cfg, runSeed }
       const { data: exp, error: expErr } = await supabase.from('experiments').insert({
-        user_id: user.id, dataset_id: dsRow.id, algorithm, status: 'running', config: cfg,
+        user_id: user.id, dataset_id: dsRow.id, algorithm, status: 'running', config: expConfig,
       }).select().single()
       if (expErr) throw expErr
       await logAudit('experiment_start', algorithm, { dataset: dsRow.filename })
@@ -91,7 +93,7 @@ export default function Train() {
         const { X, y } = toXY(train, featureCols, labelCol)
         result = await trainDpSgd({ X, y, valX, valY, rounds: cfg.rounds, lr: cfg.lr, clipNorm: cfg.clipNorm, noiseMultiplier: cfg.noiseMultiplier, onRound })
       } else {
-        const clientRows = partitionClients(train, labelCol, cfg.numClients, cfg.iid)
+        const clientRows = partitionClients(train, labelCol, cfg.numClients, cfg.iid, runSeed)
         const clients = clientRows.map((rs) => { const { X, y } = toXY(rs, featureCols, labelCol); return { X, y } })
         const args = { clients, valX, valY, rounds: cfg.rounds, localEpochs: cfg.localEpochs, lr: cfg.lr, onRound }
         if (algorithm === 'fedavg') result = await trainFedAvg(args)

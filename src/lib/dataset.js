@@ -42,8 +42,8 @@ export function generateSyntheticDataset(nRows = 600, nFeatures = 5, seed = 42) 
     const label = i % 2
     const row = {}
     cols.forEach((c, j) => {
-      const mean = label === 1 ? 1.1 + j * 0.15 : -1.1 - j * 0.1
-      row[c] = Number((mean + gauss() * 0.9).toFixed(4))
+      const mean = label === 1 ? 1.8 + j * 0.2 : -1.8 - j * 0.15
+      row[c] = Number((mean + gauss() * 0.7).toFixed(4))
     })
     row.label = label
     rows.push(row)

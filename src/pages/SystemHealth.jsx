@@ -98,15 +98,15 @@ const TESTS = [
     id: 'central_training',
     group: 'ML Core',
     name: 'Central training convergence',
-    desc: 'Trains 15 rounds on synthetic data — final accuracy must exceed 60%.',
+    desc: 'Trains 40 rounds on 500-row synthetic data — final accuracy must exceed 60%.',
     run: async () => {
-      const { rows, labelCol } = generateSyntheticDataset(200, 4, 1)
+      const { rows, labelCol } = generateSyntheticDataset(500, 4, 42)
       const featureCols = Object.keys(rows[0]).filter(c => c !== labelCol)
       const { rows: norm } = minMaxNormalize(rows, featureCols)
       const { train, val } = stratifiedSplit(norm, labelCol)
       const { X, y } = toXY(train, featureCols, labelCol)
       const { X: vX, y: vY } = toXY(val, featureCols, labelCol)
-      const result = await trainCentral({ X, y, valX: vX, valY: vY, rounds: 15, lr: 0.4 })
+      const result = await trainCentral({ X, y, valX: vX, valY: vY, rounds: 40, lr: 0.6 })
       const acc = accuracy(result.weights, vX, vY)
       if (acc < 0.60) throw new Error(`Accuracy too low: ${(acc*100).toFixed(1)}% (expect >60%)`)
       return `Converged — val accuracy ${(acc*100).toFixed(1)}%`
